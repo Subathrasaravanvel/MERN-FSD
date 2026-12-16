@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "https://mern-fsd-6uc2.onrender.com/api/$1"
+    },
+    {
+      "source": "/health",
+      "destination": "https://mern-fsd-6uc2.onrender.com/health"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
