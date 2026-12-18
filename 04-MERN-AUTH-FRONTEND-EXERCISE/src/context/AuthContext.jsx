@@ -1,48 +1,85 @@
-import { createContext, useContext, useEffect, useState } from "react";
-import API from "../api/axios";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import { authApi, getUserFromResponse } from "../api/authApi";
+import { setUnauthorizedHandler } from "../api/axiosClient";
 
 const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [status, setStatus] = useState("loading");
+  const [sessionMessage, setSessionMessage] = useState("");
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    API.get("/auth/me")
-      .then((response) => {
-        setUser(response.data.data?.user || response.data.data || null);
-      })
-      .catch(() => {
+  const restoreSession = useCallback(async () => {
+    try {
+      const response = await authApi.me();
+      setUser(getUserFromResponse(response));
+      setStatus("authenticated");
+    } catch (error) {
+      if (error.response?.status === 401) {
         setUser(null);
-      })
-      .finally(() => {
-        setLoading(false);
-      });
+        setStatus("guest");
+      } else {
+        setUser(null);
+        setStatus("guest");
+      }
+    }
   }, []);
 
-  async function login(email, password) {
-    const response = await API.post("/auth/login", { email, password });
-    setUser(response.data.data?.user || response.data.data || null);
-    return response.data;
-  }
+  useEffect(() => {
+    restoreSession();
+  }, [restoreSession]);
 
-  async function register(userData) {
-    const response = await API.post("/auth/register", userData);
-    return response.data;
-  }
-
-  async function logout() {
-    await API.post("/auth/logout");
+  const handleUnauthorized = useCallback(() => {
     setUser(null);
-  }
+    setStatus("guest");
+    setSessionMessage("Session expired. Please log in again.");
+    navigate("/login", { replace: true });
+  }, [navigate]);
 
-  return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
-      {children}
-    </AuthContext.Provider>
-  );
+  useEffect(() => {
+    setUnauthorizedHandler(handleUnauthorized);
+    return () => setUnauthorizedHandler(() => {});
+  }, [handleUnauthorized]);
+
+  const login = useCallback((nextUser) => {
+    setUser(nextUser);
+    setStatus("authenticated");
+    setSessionMessage("");
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await authApi.logout();
+    } catch {
+      // Clear local auth state even if the server returns 401 or is unreachable.
+    } finally {
+      setUser(null);
+      setStatus("guest");
+      setSessionMessage("");
+      navigate("/login", { replace: true });
+    }
+  }, [navigate]);
+
+  const reloadProfile = useCallback(async () => {
+    const response = await authApi.me();
+    const nextUser = getUserFromResponse(response);
+    setUser(nextUser);
+    setStatus("authenticated");
+    return nextUser;
+  }, []);
+
+  const value = useMemo(() => ({
+    user, status, login, logout, reloadProfile, restoreSession,
+    sessionMessage, clearSessionMessage: () => setSessionMessage("")
+  }), [user, status, login, logout, reloadProfile, restoreSession, sessionMessage]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
-  return useContext(AuthContext);
+  const context = useContext(AuthContext);
+  if (!context) throw new Error("useAuth must be used inside AuthProvider");
+  return context;
 }

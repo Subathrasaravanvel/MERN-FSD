@@ -1,37 +1,32 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router";
-import { useAuth } from "./context/AuthContext";
-import ProtectedRoute from "./components/ProtectedRoute";
-import Register from "./pages/Register";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import "./index.css";
+import { Navigate, Route, Routes } from "react-router";
+import { useAuth } from "./context/AuthContext.jsx";
+import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import PublicOnlyRoute from "./components/PublicOnlyRoute.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import DashboardPage from "./pages/DashboardPage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
 
-function AppRoutes() {
-  const { user, loading } = useAuth();
-
-  if (loading) return <h2>Loading...</h2>;
-
-  return (
-    <Routes>
-      <Route path="/" element={<Navigate to={user ? "/dashboard" : "/login"} replace />} />
-      <Route path="/register" element={<Register />} />
-      <Route path="/login" element={<Login />} />
-
-      <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-      </Route>
-
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
-  );
+function HomeRedirect() {
+  const { status } = useAuth();
+  if (status === "loading") return <p>Checking session...</p>;
+  return <Navigate to={status === "authenticated" ? "/dashboard" : "/login"} replace />;
 }
 
-function App() {
+export default function App() {
   return (
-    <BrowserRouter>
-      <AppRoutes />
-    </BrowserRouter>
+    <main className="app">
+      <Routes>
+        <Route path="/" element={<HomeRedirect />} />
+        <Route element={<PublicOnlyRoute />}>
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/login" element={<LoginPage />} />
+        </Route>
+        <Route element={<ProtectedRoute />}>
+          <Route path="/dashboard" element={<DashboardPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </main>
   );
 }
-
-export default App;
