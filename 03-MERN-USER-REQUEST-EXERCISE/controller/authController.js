@@ -69,10 +69,7 @@ const login = async (req, res) => {
         });
 
     } catch (error) {
-        res.status(401).json({
-            success: false,
-            message: error.message
-        });
+        const status = error.statusCode || (/not found/i.test(error.message) ? 404 : 401); res.status(status).json({ success: false, message: error.message });
     }
 };
 
@@ -110,4 +107,5 @@ module.exports = {
     logout,
     getMe
 };
+
 

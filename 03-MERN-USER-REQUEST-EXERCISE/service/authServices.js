@@ -30,7 +30,7 @@ const loginUser = async ({ email, password }) => {
     }).select("+password");
 
     if (!user) {
-        throw new Error("Invalid email or password");
+        const e = new Error("User not found"); e.statusCode = 404; throw e;
     }
 
     const isPasswordCorrect = await bcrypt.compare(
@@ -39,7 +39,7 @@ const loginUser = async ({ email, password }) => {
     );
 
     if (!isPasswordCorrect) {
-        throw new Error("Invalid email or password");
+        const e = new Error("User not found"); e.statusCode = 404; throw e;
     }
 
     return user;
@@ -49,3 +49,4 @@ module.exports = {
     registerUser,
     loginUser
 };
+

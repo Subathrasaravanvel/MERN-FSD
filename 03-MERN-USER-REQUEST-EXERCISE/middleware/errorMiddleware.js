@@ -22,8 +22,7 @@ const errorHandler = (err, req, res, next) => {
     }
 
     if (err.code === 11000) {
-        statusCode = 400;
-        message = "Email already exists";
+        statusCode = 409; message = "Email already exists";
     }
 
     if (err.name === "CastError") {
@@ -38,3 +37,4 @@ const errorHandler = (err, req, res, next) => {
 };
 
 module.exports = { notFound, errorHandler };
+
